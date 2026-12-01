@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugins>
+  <plugin id="dev.paube.pink-islands-light" url="https://github.com/Cheaterpaul/jetbrains-plugins/releases/download/v1.1.0/PinkIslands.jar" version="1.1.0">
+    <idea-version since-build="253" />
+    <name>Pink Islands</name>
+    <vendor>paube</vendor>
+    <description>The default &lt;b&gt;Islands&lt;/b&gt; themes in pink: &lt;b&gt;Pink Islands Light&lt;/b&gt; (soft light pink in place of white) and &lt;b&gt;Pink Islands Dark&lt;/b&gt; (dark pink in place of the dark grays).</description>
+  </plugin>
+</plugins>
