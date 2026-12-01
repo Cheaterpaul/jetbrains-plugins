@@ -26,7 +26,13 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout doesn't support SHA-256 repositories, so clone manually
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git checkout --quiet "$GITHUB_SHA"
 
       - uses: actions/setup-python@v5
         with:
@@ -54,7 +60,7 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           gh release create "$TAG" build/PinkIslands.jar \
-            --target "$GITHUB_SHA" \
+            --target "$GITHUB_REF_NAME" \
             --title "Pink Islands $TAG" \
             --generate-notes \
             --latest
@@ -67,7 +73,7 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin "$REPO_BRANCH" >/dev/null; then
-            git fetch --depth=1 origin "$REPO_BRANCH"
+            git fetch origin "$REPO_BRANCH"
             git worktree add repo FETCH_HEAD
             git -C repo switch -c "$REPO_BRANCH"
           else
