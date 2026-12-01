@@ -1,0 +1,81 @@
+name: Build & release plugin
+
+# Runs only for version tags (or manually) – never for pushes to any branch,
+# so the commits this workflow makes to the "upstream" branch don't trigger it.
+on:
+  push:
+    tags: ["v*"]          # push a tag like v1.2.0 to publish a release
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g. 1.2.0) – creates tag v<version>"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release        # serialise updates to the upstream branch
+  cancel-in-progress: false
+
+env:
+  REPO_BRANCH: upstream
+  REPO_FILE: updatePlugins.xml
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Determine version
+        id: v
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build plugin
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: ./build.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          gh release create "$TAG" build/PinkIslands.jar \
+            --target "$GITHUB_SHA" \
+            --title "Pink Islands $TAG" \
+            --generate-notes \
+            --latest
+
+      - name: Update plugin repository on the upstream branch
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+          URL: https://github.com/${{ github.repository }}/releases/download/${{ steps.v.outputs.tag }}/PinkIslands.jar
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$REPO_BRANCH" >/dev/null; then
+            git fetch --depth=1 origin "$REPO_BRANCH"
+            git worktree add repo FETCH_HEAD
+            git -C repo switch -c "$REPO_BRANCH"
+          else
+            # first release: create an empty orphan branch (no workflows on it)
+            git worktree add --detach repo
+            git -C repo switch --orphan "$REPO_BRANCH"
+          fi
+          python3 -I repo_xml.py build/stage/META-INF/plugin.xml "$URL" "repo/$REPO_FILE"
+          git -C repo add "$REPO_FILE"
+          git -C repo commit -m "Pink Islands $TAG"
+          git -C repo push origin "HEAD:refs/heads/$REPO_BRANCH"

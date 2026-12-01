@@ -1,0 +1,21 @@
+<idea-plugin>
+  <id>dev.paube.pink-islands-light</id>
+  <name>Pink Islands</name>
+  <version>1.1.0</version>
+  <vendor>paube</vendor>
+  <description><![CDATA[
+    The default <b>Islands</b> themes in pink: <b>Pink Islands Light</b> (soft light pink in place of white) and <b>Pink Islands Dark</b> (dark pink in place of the dark grays).
+  ]]></description>
+  <idea-version since-build="253"/>
+
+  <depends>com.intellij.modules.platform</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <themeProvider id="dev.paube.PinkIslandsLight"
+                   path="/themes/PinkIslandsLight.theme.json"
+                   targetUi="islands"/>
+    <themeProvider id="dev.paube.PinkIslandsDark"
+                   path="/themes/PinkIslandsDark.theme.json"
+                   targetUi="islands"/>
+  </extensions>
+</idea-plugin>
