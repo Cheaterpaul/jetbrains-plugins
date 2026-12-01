@@ -59,8 +59,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
         run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            git tag "$TAG" && git push origin "$TAG"   # pushes by GITHUB_TOKEN don't re-trigger workflows
+          fi
           gh release create "$TAG" build/PinkIslands.jar \
-            --target "$GITHUB_REF_NAME" \
+            --verify-tag \
             --title "Pink Islands $TAG" \
             --generate-notes \
             --latest
